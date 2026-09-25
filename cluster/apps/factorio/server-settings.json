@@ -1,0 +1,11 @@
+{
+  "name": "Penguin",
+  "description": "Private vanilla Factorio on Penguin",
+  "tags": [],
+  "visibility": { "public": false, "lan": false },
+  "require_user_verification": true,
+  "allow_commands": "admins-only",
+  "auto_pause": true,
+  "autosave_interval": 5,
+  "autosave_slots": 5
+}

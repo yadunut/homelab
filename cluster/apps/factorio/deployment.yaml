@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: factorio
+  namespace: factorio
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: factorio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: factorio
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: penguin
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        fsGroup: 845
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: factorio
+          image: factoriotools/factorio:2.1.25@sha256:edf9f40a4b5fbd549a577448ad4fc9f44a0b0c01087bfd090a327ab9e8b08384
+          command: ["/bin/bash", "/etc/factorio/start.sh"]
+          env:
+            - name: DLC_SPACE_AGE
+              value: "false"
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 845
+            runAsGroup: 845
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          readinessProbe:
+            exec:
+              # 127.0.0.1:34197 in /proc/net/udp
+              command: ["grep", "-q", " 0100007F:8595 ", "/proc/net/udp"]
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /factorio
+            - name: config
+              mountPath: /etc/factorio
+              readOnly: true
+        # Userspace netstack forwards incoming UDP to the same port on loopback.
+        - name: tailscale
+          image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
+          env:
+            - name: TS_USERSPACE
+              value: "true"
+            - name: TS_HOSTNAME
+              value: factorio
+            - name: TS_ACCEPT_DNS
+              value: "false"
+            - name: TS_KUBE_SECRET
+              value: ""
+            - name: TS_STATE_DIR
+              value: /var/lib/tailscale
+            - name: TS_AUTH_ONCE
+              value: "true"
+            - name: TS_AUTHKEY
+              valueFrom:
+                secretKeyRef:
+                  name: factorio-tailscale
+                  key: TS_AUTHKEY
+            - name: TS_ENABLE_HEALTH_CHECK
+              value: "true"
+            - name: TS_LOCAL_ADDR_PORT
+              value: "[::]:19002"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 19002
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: tailscale-state
+              mountPath: /var/lib/tailscale
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: factorio
+        - name: config
+          configMap:
+            name: factorio-config
+        - name: tailscale-state
+          persistentVolumeClaim:
+            claimName: factorio-tailscale
