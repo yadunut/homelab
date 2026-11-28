@@ -1,0 +1,11 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: ynab
+  namespace: flux-system
+spec:
+  # Each chart embeds the exact image digest produced by the same pipeline.
+  image: harbor.yadunut.dev/yadunut/charts/ynab
+  interval: 1m
+  secretRef:
+    name: flux-harbor

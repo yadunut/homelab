@@ -1,0 +1,16 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: ynab
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: ynab
+  digestReflectionPolicy: IfNotPresent
+  filterTags:
+    # Older charts do not embed an image digest and cannot be promoted safely.
+    pattern: '^0\.2\.0-ci\.(?P<build>[0-9]+)$'
+    extract: '$build'
+  policy:
+    numerical:
+      order: asc
