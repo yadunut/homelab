@@ -47,7 +47,9 @@ spec:
         WOODPECKER_OPEN: "false"
         WOODPECKER_ADMIN: yadunut
         WOODPECKER_FORGEJO: "true"
-        WOODPECKER_FORGEJO_URL: https://git.yadunut.dev
+        # Keep CI API bursts on the cluster network and OAuth on the public hostname.
+        WOODPECKER_FORGEJO_URL: http://forgejo-http.forgejo.svc.k8s.internal:3000
+        WOODPECKER_EXPERT_FORGE_OAUTH_HOST: https://git.yadunut.dev
         WOODPECKER_FORGEJO_CLIENT:
           valueFrom:
             secretKeyRef:
