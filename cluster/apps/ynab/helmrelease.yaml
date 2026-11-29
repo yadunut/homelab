@@ -16,8 +16,6 @@ spec:
     remediation:
       retries: 3
   values:
-    image:
-      digest: sha256:205ba6338f6880b84877177fdceef72b544a50401a7bf92259c8462daa01dd90
     app:
       url: https://ynab.yadunut.dev
       plaidEnv: production
