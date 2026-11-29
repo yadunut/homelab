@@ -49,3 +49,19 @@ parameters:
   nodeSelector: ynab
   recurringJobSelector: '[{"name":"penguin","isGroup":true}]'
   fsType: ext4
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-cross-site-2r
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate
+parameters:
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: disabled
+  dataLocality: disabled
+  nodeSelector: cross-site
+  recurringJobSelector: '[{"name":"penguin","isGroup":true}]'
+  fsType: ext4

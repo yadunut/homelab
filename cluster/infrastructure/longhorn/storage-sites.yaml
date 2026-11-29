@@ -16,7 +16,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  tags: [cloud, ynab]
+  tags: [cloud, cross-site, ynab]
 ---
 apiVersion: longhorn.io/v1beta2
 kind: Node
@@ -26,7 +26,7 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  tags: [penguin, ynab]
+  tags: [penguin, cross-site, ynab]
 ---
 apiVersion: longhorn.io/v1beta2
 kind: RecurringJob
