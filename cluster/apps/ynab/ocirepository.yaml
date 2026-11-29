@@ -7,8 +7,8 @@ spec:
   interval: 10m
   url: oci://harbor.yadunut.dev/yadunut/charts/ynab
   ref:
-    tag: 0.1.0-ci.4 # {"$imagepolicy": "flux-system:ynab:tag"}
-    digest: sha256:d688a918faccdc9692d3f0c9cfce78a4cdabafc81bd7f94b34206819d0249fc8 # {"$imagepolicy": "flux-system:ynab:digest"}
+    tag: 0.2.0-ci.10 # {"$imagepolicy": "flux-system:ynab:tag"}
+    digest: sha256:c7a4450835c77d290d4dc63a1c89817dcb406faca54e842c70795b68f9121e90 # {"$imagepolicy": "flux-system:ynab:digest"}
   secretRef:
     name: flux-harbor
   layerSelector:
