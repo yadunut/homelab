@@ -7,6 +7,7 @@ spec:
   accessModes:
     - ReadWriteOnce
   storageClassName: longhorn-cross-site-2r
+  volumeName: pvc-08f8d7b5-d15e-4a7d-84e3-1c6b55e0c09d
   resources:
     requests:
       storage: 100Gi
