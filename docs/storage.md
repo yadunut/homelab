@@ -24,11 +24,11 @@ were assigned the `cloud` selector; existing Penguin volumes were assigned
 Flux: their lifecycle belongs to the CSI provisioner.
 
 Keep workloads beside their state. Books, Hermes, and Harbor have required cloud
-node affinity. Immich server, machine learning, and Valkey are pinned to Penguin;
-its database already uses a Penguin-local volume. Valkey moved from cloud storage
-to `immich-valkey-penguin`, reducing measured service PING latency from about
-189 ms to 0.11 ms. PostgreSQL clusters with application-level replication use
-single-copy volumes for each instance.
+node affinity. Immich PostgreSQL and Valkey use two cloud replicas. The web
+server can mount its photo library on either cloud node. The
+`longhorn-cross-site-2r` class keeps one replica on each of the two nodes
+tagged `cross-site`, Penguin and `nut-gc2`. Machine learning uses its cache
+on Penguin.
 
 ## Backups
 
@@ -88,26 +88,9 @@ initially selected an incompatible node. Restore with `best-effort` and the
 `penguin` replica selector, verify the data, and only change to `strict-local`
 while the restored volume is detached.
 
-Immich library is still rebuilding its local copy as of 2026-11-28 07:00 UTC.
-The temporary `longhorn-system/penguin-finish-library` Job waits for both
-replicas to be healthy and writable, checks the completed offsite backup is
-under 24 hours old, then requests one replica with the `penguin` node selector.
-It checks the resource version before changing the volume and verifies the
-remaining replica is local and healthy. It has no permission to delete PVCs,
-backups, or replicas, or to modify other volumes. Its deadline is 12 hours;
-unmet prerequisites leave both copies in place for inspection. Existing library locality
-stays `best-effort`, because switching to `strict-local` requires a detach;
-the workload and replica selectors both constrain it to Penguin.
-
-Check completion rather than assuming the migration finished:
-
-```sh
-kubectl -n longhorn-system logs job/penguin-finish-library
-kubectl -n longhorn-system get job penguin-finish-library
-kubectl -n longhorn-system get volumes.longhorn.io \
-  pvc-08f8d7b5-d15e-4a7d-84e3-1c6b55e0c09d -o yaml
-kubectl -n longhorn-system get backups.longhorn.io
-```
+The old `penguin-finish-library` Job expired. The subsequent Immich migration
+keeps both library replicas and removes the PV attachment restriction. Do not
+rerun the old single-replica conversion.
 
 The Jellyfin media backup started during migration was subsequently cancelled
 at the owner's request. Media is excluded from future backups. Other migration
@@ -119,9 +102,7 @@ Job definition are kept privately under
 the verified pre-upgrade Immich PostgreSQL dump are under
 `/Users/yadunut/.bb/thread-storage/penguin-recovery/`.
 
-After confirming the library Job completed, archive its logs and remove only
-the temporary Job, ConfigMap, ServiceAccount, Role, and RoleBinding named
-`penguin-finish-library`. Retain rollback PVCs and backups until their owner
+Retain the original PostgreSQL volume, Valkey claims, and backups until their owner
 explicitly retires them.
 
 ## Capacity

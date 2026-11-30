@@ -6,7 +6,7 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: longhorn-local-1r
+  storageClassName: longhorn-cross-site-2r
   resources:
     requests:
       storage: 100Gi

@@ -6,6 +6,7 @@ resources:
   - database.yaml
   - pvc.yaml
   - valkey-pvc.yaml
+  - valkey-cloud-pvc.yaml
   - certificate.yaml
   - helmrelease.yaml
   - image-repository.yaml
