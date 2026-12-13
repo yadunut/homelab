@@ -10,16 +10,3 @@ spec:
   resources:
     requests:
       storage: 10Gi
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: factorio-tailscale
-  namespace: factorio
-spec:
-  accessModes:
-    - ReadWriteOnce
-  storageClassName: longhorn-penguin-1r
-  resources:
-    requests:
-      storage: 1Gi

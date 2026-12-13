@@ -1,8 +1,8 @@
 {
-  "name": "Penguin",
-  "description": "Private vanilla Factorio on Penguin",
+  "name": "Penguin - Space Age (US)",
+  "description": "Space Age with friends",
   "tags": [],
-  "visibility": { "public": false, "lan": false },
+  "visibility": { "public": true, "lan": false },
   "require_user_verification": true,
   "allow_commands": "admins-only",
   "auto_pause": true,

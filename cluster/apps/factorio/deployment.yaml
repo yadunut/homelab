@@ -18,6 +18,9 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: penguin
+      # Factorio needs a real IPv4 socket for peer addresses supplied by matchmaking.
+      hostNetwork: true
+      dnsPolicy: Default
       automountServiceAccountToken: false
       terminationGracePeriodSeconds: 120
       securityContext:
@@ -31,7 +34,7 @@ spec:
           command: ["/bin/bash", "/etc/factorio/start.sh"]
           env:
             - name: DLC_SPACE_AGE
-              value: "false"
+              value: "true"
           securityContext:
             runAsNonRoot: true
             runAsUser: 845
@@ -47,58 +50,25 @@ spec:
               memory: 4Gi
           readinessProbe:
             exec:
-              # 127.0.0.1:34197 in /proc/net/udp
-              command: ["grep", "-q", " 0100007F:8595 ", "/proc/net/udp"]
+              # 0.0.0.0:34197 in /proc/net/udp
+              command: ["grep", "-q", " 00000000:8595 ", "/proc/net/udp"]
             periodSeconds: 10
+          ports:
+            - name: game
+              containerPort: 34197
+              hostPort: 34197
+              protocol: UDP
           volumeMounts:
             - name: data
-              mountPath: /factorio
+              mountPath: /factorio/saves
             - name: config
               mountPath: /etc/factorio
               readOnly: true
-        # Userspace netstack forwards incoming UDP to the same port on loopback.
-        - name: tailscale
-          image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
-          env:
-            - name: TS_USERSPACE
-              value: "true"
-            - name: TS_HOSTNAME
-              value: factorio
-            - name: TS_ACCEPT_DNS
-              value: "false"
-            - name: TS_KUBE_SECRET
-              value: ""
-            - name: TS_STATE_DIR
-              value: /var/lib/tailscale
-            - name: TS_AUTH_ONCE
-              value: "true"
-            - name: TS_AUTHKEY
-              valueFrom:
-                secretKeyRef:
-                  name: factorio-tailscale
-                  key: TS_AUTHKEY
-            - name: TS_ENABLE_HEALTH_CHECK
-              value: "true"
-            - name: TS_LOCAL_ADDR_PORT
-              value: "[::]:19002"
-          readinessProbe:
-            httpGet:
-              path: /healthz
-              port: 19002
-            periodSeconds: 10
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 25m
-              memory: 64Mi
-            limits:
-              memory: 256Mi
-          volumeMounts:
-            - name: tailscale-state
-              mountPath: /var/lib/tailscale
+            - name: credentials
+              mountPath: /run/credentials
+              readOnly: true
+            - name: settings
+              mountPath: /run/factorio
       volumes:
         - name: data
           persistentVolumeClaim:
@@ -106,6 +76,18 @@ spec:
         - name: config
           configMap:
             name: factorio-config
-        - name: tailscale-state
-          persistentVolumeClaim:
-            claimName: factorio-tailscale
+        - name: credentials
+          secret:
+            secretName: factorio
+            defaultMode: 0440
+            items:
+              - key: FACTORIO_USERNAME
+                path: username
+              - key: FACTORIO_TOKEN
+                path: token
+              - key: GAME_PASSWORD
+                path: game_password
+        - name: settings
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi

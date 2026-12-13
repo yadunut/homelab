@@ -1,56 +1,71 @@
-# Factorio on Penguin
+# Factorio Space Age on Penguin
 
-The game runs on Penguin in the US. A dedicated Tailscale device named
-`factorio` forwards [UDP 34197](https://wiki.factorio.com/Multiplayer)
-to the same port on pod loopback using
-[Tailscale userspace networking](https://github.com/tailscale/tailscale/blob/v1.106.5/wgengine/netstack/netstack.go#L2138-L2151).
-The pod has no Service, public DNS record, host listener or RCON. Singapore
-Traefik and the Kubernetes control plane are outside the gameplay path.
+Friends join **Penguin - Space Age (US)** from **Multiplayer → Browse public
+games** using Space Age 2.1.25 and the game password. Everyone needs a verified
+Factorio account. The game is listed publicly, so its name and network endpoint
+are discoverable. Share only the game password with friends.
 
 ## Before merging
 
-1. Create a **one-off, non-ephemeral** Tailscale auth key for the game device.
-   Use a dedicated tag such as `tag:factorio` and allow the intended players
-   to reach only UDP 34197 on that tag. Check for broader grants too.
-   Anyone who can reach the port and pass Factorio account verification can
-   join. The game has no separate password.
-2. In the 1Password `cluster` vault, create a Secure Note named
-   `factorio-tailscale` with the key in a concealed field named `TS_AUTHKEY`.
-   The operator supplies it to the sidecar. Only the sidecar mounts the
-   Tailscale identity volume. A new identity needs a fresh key.
+Create a Secure Note called `factorio` in the 1Password `cluster` vault.
+Use these exact field names with nonempty single-line values.
 
-## Join and verify
+| Field | Value |
+| --- | --- |
+| `FACTORIO_USERNAME` | Factorio account username for the listing |
+| `FACTORIO_TOKEN` | Concealed [Factorio account token](https://factorio.com/profile) |
+| `GAME_PASSWORD` | Concealed, unique password for players to join |
 
-After Flux reconciles `factorio`, check that both containers are ready on
-Penguin and the game log reaches `InGame`.
+The operator supplies the three fields as files. Startup rejects blank values
+and writes the combined settings to a memory-backed volume. Only saves go to
+Longhorn. Restart the pod after rotating the fields.
+
+## How players reach the US server
+
+Factorio advertises the server through its
+[matching service](https://factorio.com/blog/post/fff-143). Joining from the
+browser triggers UDP NAT traversal. A successful connection carries game
+traffic directly between the player and Penguin, bypassing Singapore ingress.
+Connecting by IP alone skips this handshake.
+
+The pod uses Penguin's IPv4 network and host resolver because the matching
+service passes client IP addresses to the server. The IPv6-only pod network
+cannot reach IPv4 literals through DNS64. The deployment reserves UDP 34197
+on Penguin, with no Traefik route, public DNS entry, VPN or RCON listener.
+The existing stateful firewall allows replies to outbound packets.
+
+## Verify after rollout
 
 ```sh
 kubectl -n factorio get pods,pvc -o wide
-kubectl -n factorio logs deployment/factorio -c factorio --tail=30
-kubectl -n factorio exec deployment/factorio -c tailscale -- tailscale ip -4
+kubectl -n factorio logs deployment/factorio --tail=100
 ```
 
-On a player device connected to Tailscale, use **Multiplayer → Connect to
-address** with `factorio:34197` (MagicDNS) or the printed Tailscale IPv4
-address and port. Use vanilla Factorio 2.1.25 with the expansion mods disabled.
-The first launch creates a new world. The game pauses when empty.
+Check for Space Age loading, the `InGame` state and successful registration
+with the matching server. Readiness checks the UDP socket only. Have a friend
+on a different internet connection find the listing, join with the password
+and load the map. A client on the same LAN can hit router hairpin limitations.
 
-Run `tailscale ping factorio` on the client to check the path and latency.
-Look for a direct endpoint or the reported relay region. The pod's IPv6-only
-network and NAT can require a [Tailscale relay](https://tailscale.com/docs/reference/connection-types).
-A US server does not guarantee an all-US route. If the game fails during
-startup, check access to `auth.factorio.com` through cluster DNS64/NAT64.
+If the listing is missing, check the account fields and authentication logs.
+If players time out, check the server logs for conflicting pingpong addresses.
+Penguin preserved the same public IPv4 endpoint on UDP 34197 across two STUN
+destinations during setup. This is promising but does not guarantee that
+every client and router pair supports hole punching.
+
+If traversal fails and the router has public IPv4, reserve Penguin's LAN IP,
+forward only UDP 34197 to it and allow that port on Penguin's LAN interface
+in the NixOS firewall. Forwarding alone cannot fix upstream carrier-grade
+NAT. In that case a US UDP relay is an alternative. Neither fallback is
+enabled by this PR.
 
 ## Saves and updates
 
-A single writer uses `/factorio/saves` on a 10 GiB
-[`longhorn-penguin-1r` claim](storage.md). It keeps five rolling autosaves
-at five-minute intervals and loads the latest save on restart. The separate
-1 GiB identity claim uses the same retention and six-hour backup policy.
-Protect its backups like credentials. Leave both claims in place when
-stopping the game.
+A single writer creates a fresh world on an empty 10 GiB
+[`longhorn-penguin-1r` claim](storage.md) and loads the latest save from
+`/factorio/saves` on restart. The game pauses when empty, keeps the last five
+autosaves at five-minute intervals and has two minutes to save on shutdown. The volume
+uses Penguin's six-hour offsite backup schedule.
 
-For upgrades, check the latest completed backup, update the image tag and
-digest in `cluster/apps/factorio/deployment.yaml`, and coordinate the same
-version with players. Recreate stops the old server before starting the
-new one. Allow up to two minutes for shutdown and saving.
+Before upgrading, verify the latest completed backup. Update the pinned image
+tag and digest in `cluster/apps/factorio/deployment.yaml` and coordinate the
+same version and expansion mods with players.
