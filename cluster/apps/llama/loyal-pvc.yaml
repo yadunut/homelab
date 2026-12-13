@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llama-loyal-models
+  namespace: llama
+  labels:
+    # All files here are reproducible downloads. Keep the rollback claim separate.
+    recurring-job.longhorn.io/source: enabled
+    recurring-job.longhorn.io/no-backup: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn-penguin-1r
+  resources:
+    requests:
+      storage: 12Gi

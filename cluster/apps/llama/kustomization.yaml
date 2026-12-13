@@ -4,5 +4,12 @@ resources:
   - namespace.yaml
   - onepassworditem.yaml
   - pvc.yaml
+  - loyal-pvc.yaml
+  - loyal-prefetch.yaml
   - deployment.yaml
   - service.yaml
+configMapGenerator:
+  - name: llama-loyal-cache
+    namespace: llama
+    files:
+      - cache-loyal.sh
