@@ -5,6 +5,8 @@ metadata:
   namespace: forgejo
 spec:
   interval: 1h
+  # Recreate waits for the RWO volume to reattach before Forgejo can initialize.
+  timeout: 20m
   chart:
     spec:
       chart: forgejo
@@ -23,6 +25,14 @@ spec:
       retries: 3
   values:
     replicaCount: 1
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: kubernetes.io/hostname
+                  operator: In
+                  values: [nut-gc1, nut-gc2]
     persistence:
       enabled: true
       size: 20Gi
@@ -72,6 +82,7 @@ spec:
           ENABLE_PUSH_CREATE_USER: true
         indexer:
           REPO_INDEXER_ENABLED: true
+          STARTUP_TIMEOUT: 2m
         actions:
           ENABLED: false
       additionalConfigFromEnvs:

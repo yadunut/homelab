@@ -23,8 +23,10 @@ were assigned the `cloud` selector; existing Penguin volumes were assigned
 `penguin`. Do not adopt individual PVC-generated Longhorn Volume resources into
 Flux: their lifecycle belongs to the CSI provisioner.
 
-Keep workloads beside their state. Books, Hermes, and Harbor have required cloud
-node affinity. Immich PostgreSQL and Valkey use two cloud replicas. The web
+Keep workloads beside their state. Books, Hermes, Harbor, and Forgejo have
+required cloud node affinity. Forgejo mounts its replicated repository volume
+and connects to PostgreSQL within the cloud to avoid cross-site indexing delays.
+Immich PostgreSQL and Valkey use two cloud replicas. The web
 server can mount its photo library on either cloud node. The
 `longhorn-cross-site-2r` class keeps one replica on each of the two nodes
 tagged `cross-site`, Penguin and `nut-gc2`. Machine learning uses its cache
