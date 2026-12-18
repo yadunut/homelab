@@ -4,9 +4,17 @@ metadata:
   name: litellm-postgres
   namespace: litellm
 spec:
-  # PostgreSQL supplies replication; each instance uses a local Longhorn volume.
-  # Keep one primary and one standby while penguin is offline.
+  # Keep each PostgreSQL instance on a different cloud node near its storage.
   instances: 2
+  affinity:
+    podAntiAffinityType: required
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [nut-gc1, nut-gc2]
   storage:
     size: 5Gi
     storageClass: longhorn-local-1r
