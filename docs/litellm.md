@@ -52,6 +52,7 @@ behavior. The original image itself is unchanged.
 | `loyal-6gb` | Local optimized Loyal with Q8_0 DFlash2 depth 7 | `/v1/chat/completions` |
 | `inkling-2-mini` | Compatibility alias for Loyal | `/v1/chat/completions` |
 | `qwen3.8-27b` | Compatibility alias for Loyal | `/v1/chat/completions` |
+| `dsv4-flash-1214` | OpenRouter `deepseek/deepseek-v4.1-flash-1214` pinned to `fireworks/ultrafast` | `/v1/chat/completions` |
 | `openrouter/<provider>/<model>` | Any available OpenRouter model, e.g. `openrouter/z-ai/glm-5.3-flash` | `/v1/chat/completions` for chat models |
 | `codex` | ChatGPT subscription `gpt-6-astra` | `/v1/responses` |
 
@@ -63,7 +64,9 @@ The Codex alias uses the requested GPT-6 Astra model. Confirm subscription
 availability and LiteLLM connector compatibility during manual testing.
 OpenRouter uses provider-specific wildcard routing: send the full model name
 prefixed with `openrouter/`; no config change is needed to select another model.
-Availability and supported operations still depend on OpenRouter and your key.
+The `dsv4-flash-1214` alias sends the same model through OpenRouter with
+`provider.only: [fireworks/ultrafast]` and fallbacks disabled. Availability and
+supported operations still depend on OpenRouter and your key.
 The deployed release expands the OpenRouter wildcard in `/v1/models`, so clients
 can discover model IDs; availability can change upstream. Public ingress exposes chat and
 Responses routes, not embeddings or image-generation endpoints.

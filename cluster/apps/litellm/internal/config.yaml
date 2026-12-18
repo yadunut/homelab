@@ -22,6 +22,17 @@ model_list:
       api_key: os.environ/LLAMA_API_KEY
     model_info:
       mode: chat
+  # Pin DeepSeek V4.1 Flash 1214 to OpenRouter's Fireworks ultrafast endpoint.
+  - model_name: dsv4-flash-1214
+    litellm_params:
+      model: openrouter/deepseek/deepseek-v4.1-flash-1214
+      api_key: os.environ/OPENROUTER_API_KEY
+      extra_body:
+        provider:
+          only: ["fireworks/ultrafast"]
+          allow_fallbacks: false
+    model_info:
+      mode: chat
   # Clients send openrouter/<provider>/<model> without per-model config entries.
   - model_name: "openrouter/*"
     litellm_params:
