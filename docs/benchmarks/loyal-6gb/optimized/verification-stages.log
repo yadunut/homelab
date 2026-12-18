@@ -1,0 +1,15 @@
+2026-12-18T08:11:35Z quality fast 1 64
+2026-12-18T08:11:40Z quality fast 16 12
+2026-12-18T08:11:45Z quality exact 1 64
+2026-12-18T08:11:52Z quality exact 16 12
+2026-12-18T08:12:05Z Short and long prefill
+2026-12-18T08:12:12Z bash chat6.sh pilot-q8-7 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft-q8.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:12:33Z bash chat6.sh pilot-q4-3 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 3 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:12:54Z bash chat6.sh pilot-q8-3 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft-q8.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 3 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:13:16Z bash chat6.sh pilot-q4-7 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:13:37Z Cooling from 76C to 65C
+2026-12-18T08:13:52Z bash chat6.sh release-draft fast loyal-6gb.gguf 65536 full --spec-type draft-dflash2 --model-draft draft-q8.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:15:24Z Cooling from 78C to 75C
+2026-12-18T08:15:27Z bash batch6.sh release exact loyal-6gb.gguf 65536 1 32 3
+2026-12-18T08:15:37Z bash batch6.sh release exact loyal-6gb.gguf 65536 16 12 3
+2026-12-18T08:16:06Z Finished

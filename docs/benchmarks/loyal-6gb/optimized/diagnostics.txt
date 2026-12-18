@@ -1,0 +1,18 @@
+ggml_cuda_init: found 1 CUDA devices (Total VRAM: 15949 MiB):
+  Device 0: NVIDIA RTX 2000 Ada Generation, compute capability 8.9, VMM: yes, VRAM: 15949 MiB
+Round trip byte-exact: 400 tensors, 5131468800 bytes, 24326963200 weights and 95027200 scales. Allocated 6271795200 bytes.
+san-fast
+========= ERROR SUMMARY: 0 errors
+san-exact
+========= ERROR SUMMARY: 0 errors
+synccheck
+========= ERROR SUMMARY: 0 errors
+racecheck
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+
+Device query and sequential reads, 80 × 512 MiB read per sample
+22 SMs, memory 7001000 kHz x 128 bit, 224.032 GB/s peak, L2 24576 KiB
+read bandwidth 195.25 GB/s
+read bandwidth 195.33 GB/s
+read bandwidth 195.34 GB/s
+read bandwidth 195.35 GB/s

@@ -1,0 +1,111 @@
+--- a/ggml/src/ggml-cuda/convert.cu
++++ b/ggml/src/ggml-cuda/convert.cu
+@@ -275,32 +275,7 @@
+     }
+ }
+
+-
+-// ---- TQ1_0 (ternary) ------------------------------------------------------------------------------------------------
+-// Element r of a block (dequantize_row_tq1_0 order): r < 160 -> qs[r % 32], trit r / 32; r < 240 -> qs[32 + (r-160) % 16],
+-// trit (r-160) / 16; else qh[(r-240) % 4], trit (r-240) / 4. Trit n of a byte b: q = (uint8_t)(b * 3^n), ((q*3) >> 8) - 1.
+-static __device__ __forceinline__ int tq1_0_trit(const uint8_t b, const int n) {
+-    const uint8_t pow3[6] = {1, 3, 9, 27, 81, 243};
+-    const uint8_t q = (uint8_t) (b * pow3[n]);
+-    return (int) (((uint16_t) q * 3) >> 8) - 1;
+-}
+-
+-static __device__ __forceinline__ int tq1_0_trit_m(const uint8_t b, const uint8_t mul) {
+-    const uint8_t q = (uint8_t) (b * mul);
+-    return (int) (((uint16_t) q * 3) >> 8) - 1;
+-}
+-
+-static __device__ __forceinline__ int tq1_0_get(const block_tq1_0 * x, const int r) {
+-    if (r < 160) {
+-        return tq1_0_trit(x->qs[r % 32], r / 32);
+-    }
+-    if (r < 240) {
+-        const int s = r - 160;
+-        return tq1_0_trit(x->qs[32 + s % 16], s / 16);
+-    }
+-    const int s = r - 240;
+-    return tq1_0_trit(x->qh[s % 4], s / 4);
+-}
++#include "loyal-trits.cuh"
+
+ template<typename dst_t>
+ static __global__ void dequantize_block_tq1_0(const void * __restrict__ vx, dst_t * __restrict__ yy) {
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -1361,6 +1361,8 @@
+     return &ggml_backend_cuda_buffer_types[device];
+ }
+
++#include "loyal-buffer.cuh"
++
+ // Communication context for multi-GPU AllReduce during tensor parallelism.
+ //
+ // Created once per meta backend instance.  Resources for the selected mode
+@@ -1959,7 +1961,11 @@
+         if (ggml_is_contiguously_allocated(src0)) {
+             const auto convert_func = traits::convert(src0->type);
+             GGML_ASSERT(convert_func != nullptr);
+-            convert_func(src0->data, src0_alloc.get(), ggml_nelements(src0), main_stream);
++            if (loyal::is_packed(src0)) {
++                loyal::expand(src0, src0_alloc.get(), main_stream);
++            } else {
++                convert_func(src0->data, src0_alloc.get(), ggml_nelements(src0), main_stream);
++            }
+             const size_t src0_bs = ggml_blck_size(src0->type);
+             s01 *= src0_bs;
+             s02 *= src0_bs;
+@@ -2230,6 +2236,12 @@
+
+     // TQ1_0 (ternary): own mat-vec kernel for token generation, dequantize + cuBLAS otherwise
+     if (src0->type == GGML_TYPE_TQ1_0) {
++        if (loyal::is_packed(src0)) {
++            if (!loyal::mul_mat(ctx, src0, src1, dst)) {
++                ggml_cuda_mul_mat_cublas(ctx, src0, src1, dst);
++            }
++            return false;
++        }
+         if (src1->type == GGML_TYPE_F32 && dst->type == GGML_TYPE_F32 && ne11 <= 8 && ne02 == 1 && ne03 == 1 &&
+                 ne12 == 1 && ne13 == 1 && ggml_is_contiguous(src1) && ggml_is_contiguous(dst) &&
+                 nb00 == ggml_type_size(src0->type) && !ggml_is_transposed(src0)) {
+@@ -3464,6 +3476,7 @@
+                     if (node->src[j] != nullptr) {
+                         assert(node->src[j]->buffer);
+                         assert(node->src[j]->buffer->buft == ggml_backend_cuda_buffer_type(cuda_ctx->device) ||
++                               loyal::is_buffer(node->src[j]->buffer->buft) ||
+                                (integrated && ggml_backend_buft_is_cuda_host(node->src[j]->buffer->buft)));
+                     }
+                 }
+@@ -4840,6 +4853,9 @@
+
+ static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, const char * name) {
+     GGML_UNUSED(reg);
++    if (strcmp(name, "ggml_cuda_loyal_buffer_type") == 0) {
++        return (void *) loyal::buffer_type;
++    }
+     if (strcmp(name, "ggml_backend_comm_init") == 0) {
+         return (void *)ggml_backend_cuda_comm_init;
+     }
+--- a/src/llama-model-loader.cpp
++++ b/src/llama-model-loader.cpp
+@@ -1167,6 +1167,17 @@
+         ggml_backend_dev_t cur_dev = cur.first;
+         ggml_backend_buffer_type_t cur_buft = cur.second;
+         if (weight_buft_supported(hparams, tensor, scale_meta, op, cur_buft, cur_dev)) {
++            // Only the CUDA backend can opt into its private TQ1_0 layout. Keep
++            // tensor metadata and CPU/multi-device fallbacks in GGUF format.
++            if (tensor->type == GGML_TYPE_TQ1_0 && op == GGML_OP_MUL_MAT && !scale_meta &&
++                    cur_dev && cur_buft == ggml_backend_dev_buffer_type(cur_dev)) {
++                using repack_fn = ggml_backend_buffer_type_t (*)(ggml_backend_buffer_type_t, const ggml_tensor *);
++                auto reg = ggml_backend_dev_backend_reg(cur_dev);
++                auto repack = reg ? (repack_fn) ggml_backend_reg_get_proc_address(reg, "ggml_cuda_loyal_buffer_type") : nullptr;
++                if (repack) {
++                    return repack(cur_buft, tensor);
++                }
++            }
+             return cur_buft;
+         }
+     }

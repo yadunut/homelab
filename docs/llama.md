@@ -1,47 +1,65 @@
 # Local inference
 
-Latest comparison: [Inkling 2 Mini benchmark, 2026-11-28](inkling-benchmark.md)
-compares the original checkpoint and Unsloth Q2/IQ3 against Qwen at Penguin's
-observed 49 W power limit. Qwen was restored after the experiment; the subsequent
-production cutover selects the fastest tested configuration below.
+Penguin serves `loyal-6gb` with the [optimized CUDA runtime](../images/llama-loyal/README.md)
+and Q8_0 DFlash2 at depth seven. The [CUDA comparison](benchmarks/loyal-6gb/optimized/README.md)
+measured **61.00 tok/s on prose and 59.95 on code** at 55 W. Inkling
+reached 57.61 and 46.31. Loyal took about 1.5 seconds longer to process
+each prompt, but returned visible text where Inkling spent the full
+512-token allowance reasoning. This deployment favors decode throughput
+and visible answers. The 10.62× result required 16 simultaneous requests.
+Production uses a single slot.
 
-The manifests in `cluster/apps/llama` serve Unsloth Inkling-2-Mini UD-Q2_K_XL
-with its Q8_0 DSpark drafter through the benchmarked Unsloth llama.cpp CUDA
-runtime. Flux manages the deployment. The immutable runtime image is built
-from [images/llama-inkling](../images/llama-inkling/README.md).
+See [published Loyal vs Inkling](benchmarks/loyal-6gb/README.md) for the
+original comparison and [the November benchmark](inkling-benchmark.md)
+for the earlier 49 W results.
 
 ## Configuration
 
-- Internal base URL: `http://llama.llama.svc.k8s.internal:8080/v1`
-- Public access: through LiteLLM at `https://llm.yadunut.dev/v1`, using the
-  LiteLLM gateway key and model `inkling-2-mini`. llama has no direct public route.
-- Backend model alias: `inkling-2-mini`. LiteLLM also retains `qwen3.8-27b` as
-  a compatibility alias serving Inkling, so existing clients and model-scoped
-  virtual keys continue working. That name no longer selects Qwen.
+- The private API is at `http://llama.llama.svc.k8s.internal:8080/v1`.
+  Public access is through LiteLLM at `https://llm.yadunut.dev/v1`.
+  Use model `loyal-6gb` and a LiteLLM key. The gateway continues to accept
+  `inkling-2-mini` and `qwen3.8-27b` for existing clients and model-scoped
+  virtual keys. Both names route to Loyal.
 - One replica on `penguin`, one inference slot, 65,536 tokens of context.
   Hermes enforces a minimum 64,000-token context at agent startup.
-- Full GPU layer offload for both models, FP16 attention cache, flash attention
-  and Jinja enabled. Batch and microbatch sizes are 512; CPU thread counts are 16.
-- DSpark speculative decoding with at most two draft tokens per step.
-- `--reasoning-effort none` matches the throughput benchmark, but does not
-  guarantee no reasoning: all 512-token benchmark samples exhausted their
-  budget before producing a final answer. Throughput is not a quality score.
-- A 16 GiB host-memory prompt cache (`--cache-ram 16384`) and a 32 GiB
-  container memory limit. The cache retains reusable conversation state;
-  active model weights and attention state remain on the GPU.
-- The existing 30 GiB `longhorn-local-1r` PVC caches the approximately 9.14 GB
-  model and 0.40 GB drafter, retaining both previous Qwen files for rollback.
-  The downloader pins the upstream revision, resumes partial downloads, verifies
-  SHA-256, and only then renames each file. Every startup checks both cached files.
-- Direct IPv6/DNS64/NAT64 download egress, following the current Hermes setup.
+- Both models run on the GPU. Flash attention and Jinja are enabled.
+  Target K/V are FP16 and draft K/V are Q8_0. Batch and microbatch are
+  512 with 16 CPU threads. `--reasoning off` disables thinking by default.
+- `GGML_CUDA_LOYAL=fast` repacks the ternary matrices and uses tensor
+  cores. The disk format is unchanged. Rounding can affect output tokens.
+  The draft comes from the Qwen3.8-27B family. Loyal verifies its proposals.
+- The host prompt cache is 16 GiB and the container limit is 32 GiB.
+  The 12 GiB `llama-loyal-models` claim uses `longhorn-penguin-1r`. It
+  stores only replaceable GGUF downloads and selects the `no-backup`
+  sentinel. [The downloader](../cluster/apps/llama/cache-loyal.sh) pins
+  both revisions and checks both SHA-256 hashes at startup. Traffic uses
+  direct IPv6 or DNS64/NAT64.
+- Jellyfin shares the same GPU. The resource request grants a time slice.
+  The 32 GiB RAM limit does not cap GPU memory. Loyal with the Q8_0 draft
+  peaked at 13,816 MiB of 16,380 MiB in the benchmark, versus 12,278 MiB
+  for Inkling. Check transcoding headroom before increasing concurrency.
+  The server is text-only.
 
-Jellyfin shares the same 16 GiB GPU. `nvidia.com/gpu.shared: 1` is a scheduling
-share, not a VRAM quota. Measure memory while transcoding before increasing
-context or concurrency. System RAM limits do not limit VRAM. If necessary,
-reduce context or test `--no-kv-offload`, measuring the effect on speed.
-The deployment is text-only; no vision projector is loaded. The selected
-configuration peaked at 12,276 MiB total GPU memory in the benchmark, versus
-15,184 MiB for Qwen MTP. Leave the retained model files in place.
+## Roll back to Inkling
+
+The original 30 GiB `llama-models` claim remains in Flux and is unmounted.
+Keep its Inkling Q2, Q8_0 DSpark and two Qwen files, along with the
+[original server image](../images/llama-inkling/README.md) pinned at
+`harbor.yadunut.dev/library/llama-inkling@sha256:574a4c1478e576f870f68cf2d9d4186a3277d5a2f43e5286718ebbfb61d12e1f`.
+
+For a rollback, start with a clean change on current main. Restore only the
+two routing and serving files from the last Inkling deployment. Review
+any later edits to those files before committing.
+
+```sh
+jj restore --from 2352f8ea32988f0ea51d364f1759c7d21f80e3fd \
+  cluster/apps/llama/deployment.yaml cluster/apps/litellm/internal/config.yaml
+jj diff
+```
+
+Follow the deployment and validation steps below with `inkling-2-mini`
+as the model name. This keeps both model claims. Clients using the new
+`loyal-6gb` name must use the existing Inkling name on rollback.
 
 ## Authentication
 

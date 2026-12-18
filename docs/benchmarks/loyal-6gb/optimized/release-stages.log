@@ -1,0 +1,8 @@
+2026-12-18T07:57:18Z bash chat6.sh http-off off loyal-6gb.gguf 65536 multi
+2026-12-18T08:00:22Z bash chat6.sh http-fast fast loyal-6gb.gguf 65536 multi
+2026-12-18T08:00:48Z bash batch6.sh release fast loyal-6gb.gguf 65536 16 12 3
+2026-12-18T08:00:58Z bash batch6.sh release fast loyal-6gb.gguf 65536 1 32 3
+2026-12-18T08:01:05Z bash chat6.sh release-fast fast loyal-6gb.gguf 65536 full
+2026-12-18T08:04:00Z bash chat6.sh pilot-q4-7 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:04:22Z bash chat6.sh pilot-q4-3 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 3 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T08:04:45Z bash chat6.sh pilot-q8-7 fast loyal-6gb.gguf 65536 pilot --spec-type draft-dflash2 --model-draft draft-q8.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0

@@ -1,0 +1,20 @@
+Loyal 6GB CUDA runtime for Penguin
+
+This is a modified build of llama.cpp by the ggml authors.
+https://github.com/ggml-org/llama.cpp/tree/1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c
+See LICENSE.llama.cpp.
+
+The build incorporates LoyalAI's explicit-post patch for Loyal 6GB.
+https://huggingface.co/LoyalAI/loyal-6gb/tree/0508997ee518ecf7372cddf59200c83a694ab27f/runtime
+See LICENSE.Loyal.
+
+Local changes add a CUDA weight layout, matrix-vector and tensor core
+kernels, model loader and backend dispatch, and benchmark clients.
+No model weights are included. This Linux x86-64 build targets SM 89
+and the native CPU of Penguin. See images/llama-loyal/README.md in the
+homelab checkout for the pinned execution environment and commands.
+
+Set LD_LIBRARY_PATH to include this directory and the CUDA 13.2 libraries.
+Set GGML_CUDA_LOYAL before loading the model. The default is off. The
+exact and fast modes each use about 1.06 GiB more VRAM. Fast mode changes
+floating point arithmetic and can produce different tokens.

@@ -1,6 +1,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  # Retain the original Inkling, DSpark and Qwen downloads for rollback.
   name: llama-models
   namespace: llama
 spec:

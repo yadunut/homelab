@@ -5,7 +5,6 @@ resources:
   - onepassworditem.yaml
   - pvc.yaml
   - loyal-pvc.yaml
-  - loyal-prefetch.yaml
   - deployment.yaml
   - service.yaml
 configMapGenerator:

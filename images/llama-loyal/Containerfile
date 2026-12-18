@@ -1,0 +1,20 @@
+# Use the same pinned CUDA libraries as the measured binary.
+FROM docker.io/vllm/vllm-openai@sha256:b9f6c249f4cc7868ef1b8c214be8ffe28460da910b08ddbd3608da908b530797 AS libs
+USER 0
+RUN mkdir -p /loyal && \
+    cp -L /usr/local/cuda/lib64/libcudart.so.13 \
+          /usr/local/cuda/lib64/libcublas.so.13 \
+          /usr/local/cuda/lib64/libcublasLt.so.13 \
+          /usr/lib/x86_64-linux-gnu/libgomp.so.1 /loyal/ && \
+    cp /usr/share/doc/libcublas-13-2/copyright /loyal/LICENSE.cublas && \
+    cp /usr/share/doc/cuda-cudart-13-2/copyright /loyal/LICENSE.cudart && \
+    cp /usr/share/doc/libgomp1/copyright /loyal/LICENSE.gomp
+
+# nvidia/cuda:13.2.1-base-ubuntu24.04. The driver comes from the host.
+FROM docker.io/nvidia/cuda@sha256:7be56e69d8ae7c3648b8fca009fa35980ecd9c6eefaafbff3ee8c224e0043eb5
+WORKDIR /opt/llama
+COPY --from=libs /loyal/ ./
+COPY runtime/ ./
+ENV LD_LIBRARY_PATH=/opt/llama:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+USER 1000:1000
+ENTRYPOINT ["/opt/llama/llama-server"]

@@ -1,0 +1,4 @@
+{"streams":1,"steps":2,"ctx":65536,"repeat":-1,"prefill_s":0.1317375,"seconds":0.0971028,"tps":20.59673,"per_stream":20.59673,"last":[13]}
+{"streams":1,"steps":32,"ctx":65536,"repeat":0,"prefill_s":0.0892722,"seconds":1.3300550,"tps":24.05916,"per_stream":24.05916,"last":[1204]}
+{"streams":1,"steps":32,"ctx":65536,"repeat":1,"prefill_s":0.0907108,"seconds":1.3355305,"tps":23.96052,"per_stream":23.96052,"last":[1204]}
+{"streams":1,"steps":32,"ctx":65536,"repeat":2,"prefill_s":0.0917322,"seconds":1.3311625,"tps":24.03914,"per_stream":24.03914,"last":[1204]}

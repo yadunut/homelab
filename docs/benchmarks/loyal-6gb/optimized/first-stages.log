@@ -1,0 +1,15 @@
+2026-12-18T07:25:55Z bash batch.sh streams fast loyal-6gb.gguf 65536 16 12 3
+2026-12-18T07:26:04Z bash batch.sh streams off loyal-6gb.gguf 65536 16 12 3
+2026-12-18T07:26:51Z bash batch.sh streams fast loyal-6gb.gguf 65536 1 32 3
+2026-12-18T07:26:57Z bash batch.sh streams off loyal-6gb.gguf 65536 1 32 3
+2026-12-18T07:27:11Z bash chat.sh fast fast loyal-6gb.gguf 65536 full
+2026-12-18T07:30:18Z bash batch.sh streams exact loyal-6gb.gguf 65536 1 32 3
+2026-12-18T07:30:29Z bash batch.sh streams exact loyal-6gb.gguf 65536 16 12 3
+2026-12-18T07:30:59Z Score 1 streams
+2026-12-18T07:31:22Z Score 16 streams
+2026-12-18T07:32:02Z bash chat.sh exact exact loyal-6gb.gguf 65536 once
+2026-12-18T07:33:43Z bench off
+2026-12-18T07:34:00Z bench fast
+2026-12-18T07:34:08Z bash chat.sh dflash fast loyal-6gb.gguf 65536 quick --spec-type draft-dflash2 --model-draft draft.gguf --n-gpu-layers-draft 99 --spec-draft-n-max 7 --spec-draft-type-k q8_0 --spec-draft-type-v q8_0
+2026-12-18T07:34:33Z bash chat.sh ngram fast loyal-6gb.gguf 65536 quick --spec-type ngram-simple --spec-ngram-simple-size-n 3 --spec-ngram-simple-size-m 8 --spec-ngram-simple-min-hits 1
+2026-12-18T07:35:04Z Finished
