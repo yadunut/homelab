@@ -24,6 +24,15 @@ spec:
       remediateLastFailure: false
   values:
     server:
+      # Keep SQLite on the same site as its Longhorn storage.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [nut-gc1, nut-gc2]
       statefulSet:
         replicaCount: 1
       persistentVolume:
