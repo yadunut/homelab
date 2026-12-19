@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: immich
-      version: "0.x"
+      version: "0.12.0"
       sourceRef:
         kind: HelmRepository
         name: immich
@@ -59,6 +59,16 @@ spec:
           size: 1Gi
           accessMode: ReadWriteOnce
     server:
+      # During a rolling update, both servers need the same node for the RWO library.
+      defaultPodOptions:
+        affinity:
+          podAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: immich
+                    app.kubernetes.io/name: server
       enabled: true
       ingress:
         main:

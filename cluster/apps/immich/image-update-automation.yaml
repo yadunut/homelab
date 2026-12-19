@@ -4,6 +4,8 @@ metadata:
   name: immich
   namespace: flux-system
 spec:
+  # Keep discovery active, but review migrations before changing the server tag.
+  suspend: true
   interval: 1h
   sourceRef:
     kind: GitRepository
