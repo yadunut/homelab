@@ -1,0 +1,43 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: prem-sg-redirect-tls
+  namespace: yadunut-dev
+spec:
+  secretName: prem-sg-redirect-tls
+  issuerRef:
+    name: cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+    - yadunand.prem.sg
+    - yadunut.prem.sg
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: prem-sg-redirect
+  namespace: yadunut-dev
+spec:
+  redirectRegex:
+    regex: '^https?://[^/]+(/.*)$'
+    replacement: https://yadunut.dev${1}
+    permanent: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: prem-sg-redirect
+  namespace: yadunut-dev
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`yadunand.prem.sg`) || Host(`yadunut.prem.sg`)
+      kind: Rule
+      middlewares:
+        - name: prem-sg-redirect
+      services:
+        - name: noop@internal
+          kind: TraefikService
+  tls:
+    secretName: prem-sg-redirect-tls

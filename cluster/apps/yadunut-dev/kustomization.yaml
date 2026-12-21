@@ -8,6 +8,8 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - dnsendpoint.yaml
+  - prem-sg-redirect.yaml
   - image-repository.yaml
   - image-policy.yaml
   - image-update-automation.yaml

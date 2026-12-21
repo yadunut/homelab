@@ -1,0 +1,27 @@
+apiVersion: externaldns.k8s.io/v1alpha1
+kind: DNSEndpoint
+metadata:
+  name: prem-sg-redirect
+  namespace: yadunut-dev
+spec:
+  endpoints:
+    - dnsName: yadunand.prem.sg
+      recordTTL: 300
+      recordType: A
+      targets: &ingressIPv4
+        - "103.149.46.7"
+        - "167.253.159.47"
+    - dnsName: yadunand.prem.sg
+      recordTTL: 300
+      recordType: AAAA
+      targets: &ingressIPv6
+        - "2a11:8083:11:13d4::a"
+        - "2a11:8083:11:1021::a"
+    - dnsName: yadunut.prem.sg
+      recordTTL: 300
+      recordType: A
+      targets: *ingressIPv4
+    - dnsName: yadunut.prem.sg
+      recordTTL: 300
+      recordType: AAAA
+      targets: *ingressIPv6
