@@ -7,6 +7,14 @@ spec:
   endpoints:
     - dnsName: yadunut.dev
       recordTTL: 300
+      recordType: AAAA
+      targets:
+        # nut-gc2 IP:
+        - "2a11:8083:11:13d4::a"
+        # nut-gc1 IP:
+        - "2a11:8083:11:1021::a"
+    - dnsName: yadunut.dev
+      recordTTL: 300
       recordType: A
       targets:
         # nut-gc2 IP:
