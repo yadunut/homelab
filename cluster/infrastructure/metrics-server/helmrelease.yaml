@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: metrics-server
-      version: 3.13.*
+      version: 3.14.*
       sourceRef:
         kind: HelmRepository
         name: metrics-server
@@ -21,3 +21,7 @@ spec:
   upgrade:
     remediation:
       retries: 3
+  values:
+    image:
+      # Chart 3.14.0 defaults to v0.9.0. Revisit when the chart catches up.
+      tag: v0.9.2@sha256:4d9d1c00911c693b5c17f5306c76955822a9c4b822ae6e8d37ff6829b5eadbd1
