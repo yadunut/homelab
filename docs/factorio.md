@@ -1,7 +1,7 @@
 # Factorio Space Age on Penguin
 
 Friends join **Penguin - Space Age (US)** from **Multiplayer → Browse public
-games** using Space Age 2.1.25 and the game password. Everyone needs a verified
+games** using Space Age 2.1.28 and the game password. Everyone needs a verified
 Factorio account. The game is listed publicly, so its name and network endpoint
 are discoverable. Share only the game password with friends.
 
