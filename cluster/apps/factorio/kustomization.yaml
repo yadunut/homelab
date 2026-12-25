@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - onepassworditem.yaml
+  - pvc.yaml
+  - deployment.yaml
+configMapGenerator:
+  - name: factorio-config
+    namespace: factorio
+    files:
+      - start.sh
+      - server-settings.json

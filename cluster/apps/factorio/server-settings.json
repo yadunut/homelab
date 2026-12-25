@@ -1,0 +1,11 @@
+{
+  "name": "Penguin - Space Age (US)",
+  "description": "Space Age with friends",
+  "tags": [],
+  "visibility": { "public": true, "lan": false },
+  "require_user_verification": true,
+  "allow_commands": "admins-only",
+  "auto_pause": true,
+  "autosave_interval": 5,
+  "autosave_slots": 5
+}
