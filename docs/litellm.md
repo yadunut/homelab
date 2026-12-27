@@ -9,7 +9,7 @@ There is no automatic cloud fallback.
 
 ## Configuration
 
-- Image: LiteLLM v1.101.0, pinned by registry digest in `internal/deployment.yaml`.
+- Image: LiteLLM v1.115.1, pinned by registry digest in `internal/deployment.yaml`.
 - Internal base URL: `http://litellm.litellm.svc.k8s.internal:4000/v1`.
 - Public base URL: `https://llm.yadunut.dev/v1`.
 - Admin UI: `https://litellm.yadunut.dev/ui`, with native Kanidm OIDC.
@@ -105,7 +105,7 @@ session state, not mounted from the read-only 1Password Secret.
 
 ## Admin UI and virtual-key setup
 
-LiteLLM v1.101.0 supports generic OIDC without an Enterprise license for up to
+LiteLLM v1.115.1 supports generic OIDC without an Enterprise license for up to
 five users. The manifests use native SSO, not oauth2-proxy. Kanidm must restrict
 the `litellm` client to `litellm_access`, with only intended UI users added to that
 group. The short `preferred_username` identifies users; `yadunut` is the initial
@@ -442,4 +442,4 @@ model listing returned HTTP 200 through LiteLLM.
 - https://docs.litellm.ai/docs/proxy/health
 - https://docs.litellm.ai/docs/proxy/admin_ui_sso
 - https://docs.litellm.ai/docs/proxy/virtual_keys
-- https://github.com/BerriAI/litellm/releases/tag/v1.101.0
+- https://github.com/BerriAI/litellm/releases/tag/v1.115.1

@@ -1,4 +1,4 @@
-"""Preserve caller streaming preference for ChatGPT in LiteLLM v1.101.0.
+"""Preserve caller streaming preference for ChatGPT in LiteLLM v1.115.1.
 
 ChatGPT requires stream=true upstream even when the caller wants JSON. Promoting
 that upstream flag to the caller's flag bypasses ChatGPT's existing SSE-to-JSON
