@@ -221,8 +221,28 @@ clan machines update nut-gc2
 clan machines update penguin
 ```
 
-Certificates, kubeconfigs and network keys are managed by agenix-rekey; see
+agenix-rekey manages certificates, kubeconfigs and network keys. See
 [secret management](https://git.yadunut.dev/yadunut/nix/src/branch/main/docs/secrets.md) for generation and rotation.
+
+Kubelets start with the client identity in their agenix kubeconfig and keep
+rotated client certificates under `/var/lib/kubelet/pki/`. The controller
+manager [checks the requesting node's permission](https://kubernetes.io/docs/reference/access-authn-authz/kubelet-tls-bootstrapping/)
+to renew its own identity. The bootstrap service reapplies this binding when
+the RBAC manifest changes. To check renewal, run these commands for each node.
+
+```sh
+node=penguin
+kubectl auth can-i create certificatesigningrequests.certificates.k8s.io \
+  --subresource=selfnodeclient --as="system:node:$node" \
+  --as-group=system:nodes --as-group=system:authenticated
+kubectl get csr
+kubectl -n kube-node-lease get lease "$node" -o jsonpath='{.spec.renewTime}{"\n"}'
+```
+
+Expect `yes`, a fresh lease, and `Approved,Issued` for new kubelet client
+requests. Verify the certificate in `kubelet-client-current.pem` on the node.
+Leave stale requests to Kubernetes garbage collection. Plan separate renewal
+for the stored kubeconfigs, serving certificates, control plane and etcd.
 
 Cilium and CoreDNS are managed by Flux in this repository. After both
 the host configuration and cluster resources have reconciled, verify:
@@ -328,6 +348,7 @@ instead use the Yggdrasil endpoint configured in `00-kubernetes.nix`.
 | `04-etcd.nix` | etcd core-network listeners |
 | `05-control-plane.nix` | API server and controller networking |
 | `06-compute-node.nix` | Kubelet, containerd, CNI paths, and firewall rules |
+| `07-rbac.nix` | Bootstrap bindings and kubelet client certificate renewal |
 | `10-core-network.nix` | WireGuard mesh |
 | `11-core-network-bird.nix` | Babel, local Cilium BGP, routes, and readiness |
 | `12-nat64-jool.nix` | Per-node NAT64 |

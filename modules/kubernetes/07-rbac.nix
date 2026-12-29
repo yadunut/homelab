@@ -21,8 +21,7 @@
           kind: User
           name: kube-apiserver-kubelet-client
         ---
-        # Allow controller-manager to approve node client certificate CSRs
-        # This enables kubelet client certificate rotation
+        # Initial node client requests use a separate authorization check.
         apiVersion: rbac.authorization.k8s.io/v1
         kind: ClusterRoleBinding
         metadata:
@@ -36,7 +35,8 @@
           kind: User
           name: system:kube-controller-manager
         ---
-        # Allow controller-manager to approve node client certificate renewal CSRs
+        # Keep the existing binding name so kubectl apply updates it in place.
+        # The approver checks the requesting node's identity for self-renewal.
         apiVersion: rbac.authorization.k8s.io/v1
         kind: ClusterRoleBinding
         metadata:
@@ -47,8 +47,8 @@
           name: system:certificates.k8s.io:certificatesigningrequests:selfnodeclient
         subjects:
         - apiGroup: rbac.authorization.k8s.io
-          kind: User
-          name: system:kube-controller-manager
+          kind: Group
+          name: system:nodes
         ---
         # Allow controller-manager to manage leases for leader election
         apiVersion: rbac.authorization.k8s.io/v1
@@ -78,7 +78,9 @@
         after = [ "kube-apiserver.service" ];
         requires = [ "kube-apiserver.service" ];
 
-        # Only run once, or when manifests change
+        # ExecStart reads a stable /etc path, so track the contents explicitly.
+        restartTriggers = [ rbacManifests ];
+
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;
