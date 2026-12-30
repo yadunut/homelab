@@ -85,6 +85,8 @@
               nodeIP = nodeIP;
             })
           ];
+          # The local hostname resolves to loopback, which the node proxy rejects.
+          # All kubelet serving certificates cover their WireGuard InternalIP.
           ExecStart = ''
             ${pkgs.kubernetes}/bin/kube-apiserver \
               --allow-privileged=true \
@@ -100,6 +102,7 @@
               --etcd-keyfile=/var/lib/kubernetes/pki/apiserver-etcd-client.key \
               --event-ttl=1h \
               --encryption-provider-config=/var/lib/kubernetes/encryption-config.yaml \
+              --kubelet-preferred-address-types=InternalIP,Hostname,InternalDNS,ExternalDNS,ExternalIP \
               --kubelet-certificate-authority=/var/lib/kubernetes/pki/ca.crt \
               --kubelet-client-certificate=/var/lib/kubernetes/pki/apiserver-kubelet-client.crt \
               --kubelet-client-key=/var/lib/kubernetes/pki/apiserver-kubelet-client.key \
