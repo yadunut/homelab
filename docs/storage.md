@@ -7,15 +7,18 @@ Penguin is a separate site from `nut-gc1` and `nut-gc2`. Measurements on
 0.7 ms between the cloud nodes. Synchronous writes across that link delay
 application I/O and make rebuilds slow.
 
-Longhorn node tags define storage placement: `cloud` on both cloud nodes and
-`penguin` on Penguin. The partial Node manifests only manage tags; disk paths,
-reservations, and scheduling settings remain operational configuration.
+The [Longhorn Node manifests](../cluster/infrastructure/longhorn/storage-sites.yaml)
+manage placement tags. Both cloud nodes carry `cloud`. Penguin carries
+`penguin`. Penguin and `nut-gc2` also carry `cross-site` and `ynab`.
+Disk paths, reservations and scheduling settings remain operational configuration.
 
 | Storage class | Placement | Copies | Reclaim policy |
 | --- | --- | --- | --- |
 | `longhorn` (default) | Cloud nodes | 2 | Delete |
 | `longhorn-penguin-1r` | Penguin, strict local | 1 | Retain |
 | `longhorn-local-1r` | Legacy/general local volumes, best effort | 1 | Delete |
+| `longhorn-cross-site-2r` | Penguin and `nut-gc2`, selected by `cross-site` | 2 | Retain |
+| `longhorn-ynab-2r` | Penguin and `nut-gc2`, selected by `ynab` | 2 | Retain |
 
 Changing a StorageClass affects newly provisioned volumes. Existing volumes
 keep their own replica count and node selector. Existing active cloud volumes
@@ -26,22 +29,32 @@ Flux: their lifecycle belongs to the CSI provisioner.
 Keep workloads beside their state. Books, Hermes, Harbor, and Forgejo have
 required cloud node affinity. Forgejo mounts its replicated repository volume
 and connects to PostgreSQL within the cloud to avoid cross-site indexing delays.
-Immich PostgreSQL and Valkey use two cloud replicas. The web
-server can mount its photo library on either cloud node. The
-`longhorn-cross-site-2r` class keeps one replica on each of the two nodes
-tagged `cross-site`, Penguin and `nut-gc2`. Machine learning uses its cache
-on Penguin.
+Immich runs [one PostgreSQL instance](../cluster/apps/immich/database.yaml).
+Longhorn keeps two cloud copies of each active PostgreSQL and Valkey volume.
+The photo library uses `longhorn-cross-site-2r`. Machine learning uses
+its cache on Penguin.
 
 ## Backups
 
-`penguin-backup` runs at 00:15, 06:15, 12:15, and 18:15 UTC, retains seven
-backups, and processes one volume at a time. Volumes select it using
+The Longhorn CronJobs omit `spec.timeZone`, so [Kubernetes uses the controller
+manager's local time](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#time-zones).
+The current controller on `nut-gc1` uses `Asia/Singapore` (UTC+8).
+
+| Job | Singapore time | UTC |
+| --- | --- | --- |
+| `penguin-backup` | 00:15, 06:15, 12:15, 18:15 | 16:15, 22:15, 04:15, 10:15 |
+| `system-backup` | 00:10 | 16:10 the previous day |
+| `volume-backup` | 00:30 | 16:30 the previous day |
+
+`penguin-backup` retains seven backups and processes one volume at a time.
+Volumes select it using
 `recurring-job-group.longhorn.io/penguin=enabled`. The Penguin StorageClass adds
 this group to newly created volumes. A PVC can manage its volume's labels only
 when `recurring-job.longhorn.io/source=enabled` is also present.
 
-Backups go to the existing Garage S3 target in the cloud. That is offsite for
-Penguin, but does not provide a separate geographic site for cloud workloads.
+Backups go to the Garage S3 target on `nut-gc2`. Garage uses a replication
+factor of one and shares `/srv` with Longhorn. This gives Penguin an offsite
+copy. A failure of that disk can affect both a cloud replica and its backup.
 Credentials remain in the 1Password-backed `longhorn-garage-key` Secret.
 The existing daily default-group backups remain enabled on legacy volumes.
 
@@ -50,7 +63,8 @@ the media is replaceable. Its PVC is the recurring-job label source and selects
 only the `no-backup` sentinel, which is not an actual job. Do not add the
 `default` or `penguin` backup groups or manually back up this volume.
 Jellyfin configuration and the other application configuration volumes remain
-backed up.
+backed up. The [Loyal model cache](../cluster/apps/llama/loyal-pvc.yaml)
+also selects `no-backup` because its contents can be downloaded again.
 
 Six hours is a scheduling interval, not a guaranteed recovery point: the actual
 RPO is the age of the latest **completed** backup. Large initial backups and a
@@ -90,7 +104,8 @@ initially selected an incompatible node. Restore with `best-effort` and the
 `penguin` replica selector, verify the data, and only change to `strict-local`
 while the restored volume is detached.
 
-The old `penguin-finish-library` Job expired. The subsequent Immich migration
+The old `penguin-finish-library` Job reached its retry limit. Its failed Job
+and pod can still appear in cluster status. The subsequent Immich migration
 keeps both library replicas and removes the PV attachment restriction. Do not
 rerun the old single-replica conversion.
 

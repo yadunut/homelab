@@ -1,5 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+# Only Flux Kustomizations live at this level. Workload namespaces are set
+# inside the app directories, which Flux builds separately.
+namespace: flux-system
 resources:
   - books.yaml
   - factorio.yaml
@@ -15,3 +18,15 @@ resources:
   - drive.yaml
   - yadunut-dev.yaml
   - ynab.yaml
+patches:
+  # Each app keeps its own path, dependencies, pruning and health checks.
+  - target:
+      group: kustomize.toolkit.fluxcd.io
+      version: v1
+      kind: Kustomization
+    patch: |-
+      - op: add
+        path: /spec/sourceRef
+        value:
+          kind: GitRepository
+          name: flux-system

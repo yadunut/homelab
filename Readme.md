@@ -1,61 +1,53 @@
 # Homelab Kubernetes
 
-This repo holds the NixOS host modules and Flux GitOps configuration for my
-homelab Kubernetes cluster. Host modules live in `modules/kubernetes/` and are
-imported by the separate nix repository. Core manifests live in `cluster/`,
-and `cluster/kustomization.yaml` assembles the full tree. Infrastructure components are grouped under
-`cluster/infrastructure/<service>/`.
+Flux watches `main` at [`./cluster`](cluster/kustomization.yaml). The separate
+[nix repository](https://git.yadunut.dev/yadunut/nix) pins this flake for the
+NixOS hosts. A push here can change Kubernetes workloads immediately. Host
+changes take effect when the nix pin and the affected machines are updated.
 
-## Prerequisites
-- `nix` for the dev shell (recommended).
-- `kubectl`, `flux`, `helm`, and `cilium-cli` (available via `nix develop`).
-- Cluster access for reconcile commands.
+## Where to make a change
 
-## Common commands
+| Change | Files |
+| --- | --- |
+| Flux bootstrap | [`cluster/flux-system/kustomization.yaml`](cluster/flux-system/kustomization.yaml) patches the generated `gotk-*` files. |
+| Infrastructure | [`cluster/infrastructure.yaml`](cluster/infrastructure.yaml) points to the [component list](cluster/infrastructure/kustomization.yaml). |
+| App reconciliation | [`cluster/apps/kustomization.yaml`](cluster/apps/kustomization.yaml) supplies the namespace and Git source. Each `<app>.yaml` owns its path, dependencies, pruning and health checks. |
+| Workload resources | `cluster/apps/<app>/kustomization.yaml` lists the app's resources. The [Jellyfin proxy patch](cluster/apps/jellyfin/oauth2-proxy-common.yaml) shares chart and runtime defaults. Each proxy keeps its own issuer, access group, domains and secret reference. |
+| Node roles and networking | [Host modules](modules/kubernetes/README.md) are exported by [`flakeModules.kubernetes`](modules/kubernetes.nix). See the [integration guide](docs/host-modules.md) for local builds and deployment. |
+| Volumes and backups | [Storage placement and recovery](docs/storage.md) covers replication, backup exclusions and retained data. |
+
+Every app depends on infrastructure. Hermes also waits for LiteLLM. Keep
+workload resources in their app directory so the parent namespace transform
+only applies to Flux Kustomizations.
+
+## Local checks
+
+Enter the development shell with `nix develop`. The root render checks Flux
+bootstrap and reconciliation objects. Flux builds infrastructure and each app
+separately, so render the affected directories as well.
+
 ```sh
-nix develop
-kubectl kustomize cluster
-flux reconcile kustomization -n flux-system infrastructure
-flux get kustomizations
+kubectl kustomize cluster >/dev/null
+kubectl kustomize cluster/infrastructure >/dev/null
+kubectl kustomize cluster/apps/jellyfin >/dev/null
 ```
 
-## Repository structure
-- `cluster/`: main GitOps manifests and `cluster/kustomization.yaml`.
-- `cluster/flux-system/`: Flux bootstrap manifests.
-- `cluster/infrastructure/`: service components (each has `helmrepo.yaml`,
-  `helmrelease.yaml`, `namespace.yaml`, and `kustomization.yaml`).
-- `docs/`: operational notes.
-- `modules/kubernetes/`: Kubernetes services, cluster topology, host networking,
-  storage prerequisites, and GPU integration.
-- `modules/kubernetes.nix`: the `flakeModules.kubernetes` export consumed by nix.
+Inspect the rendered directory when reviewing a patch. Individual app and
+proxy files can omit fields supplied by their parent Kustomization.
 
-See [host module integration](docs/host-modules.md) for the import contract,
-local validation, and deployment workflow. Hardware, encrypted host secrets,
-and Clan deployment remain in the nix repository.
+With read access to the cluster, check reconciliation status with
+`flux get kustomizations` and `flux get helmreleases -A`.
 
-## Notes
-- Secrets are referenced via 1Password items (see
-  `cluster/infrastructure/1password/` and
-  `cluster/infrastructure/cert-manager/secret.yaml`); do not commit plaintext
-  secrets.
-- The cluster is IPv6-only; CoreDNS DNS64 and per-node Jool NAT64 provide access to IPv4-only internet endpoints.
+## Operating notes
 
-## Todo
-- [x] traefik
-- [x] longhorn
-- [x] external dns
-- [x] cert-maanger
-- [x] longhorn backups
-- [x] kanidm
-- [x] expose longhorn website
-- [x] expose traefik website
-- [x] oauth proxy
-- [x] harbor
-- [x] forjego
-- [x] immich
-- [ ] pastebin of some kind
-- [ ] kanidm operator
-- [x] woodpecker
-- [ ] monitoring
-- [ ] website
-- [ ] figure out why metrics not being reported in lens
+- Reference [1Password items](cluster/infrastructure/1password/) for workload
+  secrets. Hardware, host keys, encrypted secrets and Clan deployment live in nix.
+- Pods and Services use IPv6. CoreDNS DNS64 and per-node Jool NAT64 provide
+  access to IPv4-only hosts. The cluster domain is `k8s.internal`.
+
+## Open ideas
+
+- Pastebin service
+- Kanidm operator
+- Monitoring and missing metrics in Lens
+- Website follow-up for [yadunut.dev](cluster/apps/yadunut-dev/)

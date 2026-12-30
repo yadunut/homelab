@@ -34,3 +34,10 @@ resources:
   - copyparty-oauth2-proxy-helmrelease.yaml
   - copyparty-middleware.yaml
   - copyparty-ingressroute.yaml
+patches:
+  - path: oauth2-proxy-common.yaml
+    target:
+      group: helm.toolkit.fluxcd.io
+      version: v2
+      kind: HelmRelease
+      name: .*-oauth2-proxy

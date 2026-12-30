@@ -1,0 +1,43 @@
+# Kustomize merges these settings into the six proxy releases.
+# Keep each issuer, group, cookie, domain and secret with its application.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: oauth2-proxy
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: oauth2-proxy
+      version: 10.1.*
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+        namespace: flux-system
+      interval: 1h
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    revisionHistoryLimit: 2
+    strategy:
+      type: Recreate
+    extraArgs:
+      provider: oidc
+      scope: "openid email groups"
+      oidc-groups-claim: "groups"
+      upstream: "static://202"
+      email-domain: "*"
+      cookie-secure: "true"
+      skip-provider-button: "true"
+      code-challenge-method: "S256"
+      reverse-proxy: "true"
+      set-xauthrequest: "true"
+      pass-access-token: "true"
+      set-authorization-header: "true"
+    ingress:
+      enabled: false
