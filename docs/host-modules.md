@@ -22,36 +22,44 @@ inventory and existing public secret companions. Private keys, encrypted
 secrets, rekeyed host copies, and generator identities remain in nix. The
 module evaluates against the consumer's nixpkgs and secret helper.
 
-The exported module includes this cluster's topology and machine role
-assignments; it is intentionally specific to this homelab.
+The [node inventory](../modules/kubernetes/00-kubernetes.nix) assigns stable
+addresses and roles. It feeds both the WireGuard topology and the NixOS
+machine registry. Every node imports the [shared settings](../modules/kubernetes/00-common.nix)
+and compute role. The control plane adds etcd and the API server. Penguin
+enables the NVIDIA runtime. See the [module map](../modules/kubernetes/README.md#module-map)
+for the individual services.
 
 ## Local validation
 
-Before a homelab change is published, evaluate the nix checkout with an input
-override. From the nix checkout, for each affected machine:
+Check a local change before publishing it. From the nix checkout, enter
+`nix develop` and set `source` to a directory containing Homelab's
+`flake.nix`, `flake.lock` and `modules/`. Include any new module files.
+Use a clean source directory to avoid copying Git metadata or sockets.
 
 ```sh
-nix eval --raw --no-write-lock-file \
-  --override-input homelab git+file:///absolute/path/to/homelab \
-  path:.#nixosConfigurations.nut-gc1.config.system.build.toplevel.drvPath
+source=path:/absolute/path/to/homelab-source
+nix flake check --no-build --no-write-lock-file --override-input homelab "$source" path:.
+nix build --no-link --print-out-paths --no-write-lock-file \
+  --override-input homelab "$source" \
+  path:.#nixosConfigurations.{nut-gc1,nut-gc2,penguin}.config.system.build.toplevel
 ```
 
-Use `nut-gc2` and `penguin` for the other Kubernetes machines. The Git source
-must include newly added files (a `jj status` snapshot tracks them in a jj
-checkout). A clean directory containing `flake.nix`, `flake.lock`, and
-`modules/` can instead be passed as `path:/absolute/path/to/source`; this also
-avoids copying Git metadata or filesystem-monitor sockets.
+For a Git checkout, `source=git+file:///absolute/path/to/homelab` also works
+once Git tracks the new files. For a refactor, compare the three store paths
+with the same build using nix's pinned input. Identical system paths require
+no host rollout.
 
-Render Flux manifests from homelab with `kubectl kustomize cluster`.
+Check Flux manifests [from Homelab](../Readme.md#local-checks).
 
 ## Publishing and deployment
 
 1. Commit and publish the homelab module changes.
 2. In nix, run `nix flake update homelab` to pin the published revision in
    `flake.lock`, then evaluate the affected machines without an input override.
-3. Commit the nix adapter/input changes and updated lockfile.
-4. Deploy host changes with Clan from nix. Run `agenix rekey` if secrets or
-   recipients change; moving module code alone does not require key rotation.
+3. If secrets or recipients changed, run `agenix rekey` from nix and include
+   the rekeyed files. Validate and publish the nix changes and lockfile.
+4. Deploy changed systems individually with Clan and verify cluster health
+   between machines.
 
 Flux continues to reconcile `cluster/` from homelab's `main` branch. Host
 deployment and Flux reconciliation remain separate operations, so coordinate

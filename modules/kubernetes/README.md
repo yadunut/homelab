@@ -210,18 +210,18 @@ waits for its directly dialable public peers.
 
 ## Deployment and Verification
 
-Publish changes here and update nix's homelab input lock first. Then deploy
-NixOS changes with clan from the nix checkout:
+Follow the [local build and pin workflow](../../docs/host-modules.md) first.
+For a changed system, run Clan from the nix checkout and verify the node
+and cluster before updating the next machine.
 
 ```sh
-nix develop
-agenix rekey
-clan machines update nut-gc1
-clan machines update nut-gc2
-clan machines update penguin
+nix develop -c clan machines update penguin
 ```
 
-agenix-rekey manages certificates, kubeconfigs and network keys. See
+### Certificate checks
+
+agenix-rekey manages certificates, kubeconfigs and network keys. Run
+`agenix rekey` when secrets or recipients change. See
 [secret management](https://git.yadunut.dev/yadunut/nix/src/branch/main/docs/secrets.md) for generation and rotation.
 
 Kubelets start with the client identity in their agenix kubeconfig and keep
@@ -243,6 +243,23 @@ Expect `yes`, a fresh lease, and `Approved,Issued` for new kubelet client
 requests. Verify the certificate in `kubelet-client-current.pem` on the node.
 Leave stale requests to Kubernetes garbage collection. Plan separate renewal
 for the stored kubeconfigs, serving certificates, control plane and etcd.
+
+The API server uses a separate [front proxy client certificate](https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/)
+to call Metrics Server. Check its expiry in the nix development shell and
+verify that the aggregated API returns metrics for every node.
+
+```sh
+openssl x509 -noout -enddate \
+  -in secrets/shared/kubernetes-front-proxy-client-crt/front-proxy-client.crt
+kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl top nodes
+```
+
+Schedule renewal of `kubernetes-front-proxy-client-crt` before it expires.
+Keep the existing front proxy CA. Rekeying alone preserves certificate
+contents and expiry.
+
+### Network checks
 
 Cilium and CoreDNS are managed by Flux in this repository. After both
 the host configuration and cluster resources have reconciled, verify:
@@ -342,17 +359,22 @@ instead use the Yggdrasil endpoint configured in `00-kubernetes.nix`.
 
 | File | Responsibility |
 | --- | --- |
-| `00-kubernetes.nix` | Cluster addresses, topology, and node identity |
+| `00-kubernetes.nix` | Node inventory, role assignments, WireGuard links and cluster settings |
+| `00-common.nix` | Shared options, OIDC validation, host aliases, Kubernetes account and systemd target |
 | `01-ca.nix` | Cluster certificates and network-address SANs |
 | `02-kubeconfig.nix` | Administrative kubeconfig |
-| `04-etcd.nix` | etcd core-network listeners |
+| `03-encryption-keys.nix` | API server encryption configuration and key generation |
+| `04-etcd.nix` | etcd membership, listeners and group access |
 | `05-control-plane.nix` | API server and controller networking |
 | `06-compute-node.nix` | Kubelet, containerd, CNI paths, and firewall rules |
 | `07-rbac.nix` | Bootstrap bindings and kubelet client certificate renewal |
+| `08-longhorn.nix` | Open-iSCSI and host tools for Longhorn |
+| `09-nvidia-gpu.nix` | GPU enablement, CDI and the NVIDIA container runtime |
 | `10-core-network.nix` | WireGuard mesh |
 | `11-core-network-bird.nix` | Babel, local Cilium BGP, routes, and readiness |
 | `12-nat64-jool.nix` | Per-node NAT64 |
 | `13-frp.nix` | TCP port `2200` firewall opening |
+| `lib.nix` | Address, certificate and tmpfiles helpers |
 
 ## References
 

@@ -18,4 +18,13 @@
       description = "Existing Kubernetes WireGuard public keys keyed by machine name.";
     };
   };
+
+  config.perSystem =
+    { pkgs, ... }:
+    {
+      make-shells.default.packages = [
+        pkgs.step-cli
+        pkgs.openssl
+      ];
+    };
 }

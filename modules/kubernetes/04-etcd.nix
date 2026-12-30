@@ -1,5 +1,4 @@
 {
-  config,
   kubeLib,
   ...
 }:
@@ -8,7 +7,6 @@
     {
       pkgs,
       config,
-      lib,
       ...
     }:
     let
@@ -20,6 +18,8 @@
       etcdEndpoint = "https://[${controlPlane.ip}]:2379";
     in
     {
+      users.users.kubernetes.extraGroups = [ "etcd" ];
+
       services.etcd = {
         enable = true;
         name = hostname;

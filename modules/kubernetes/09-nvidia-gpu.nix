@@ -39,6 +39,9 @@
       cfg = config.nut.kubernetes.nvidia;
     in
     {
+      options.nut.kubernetes.nvidia.enable =
+        lib.mkEnableOption "NVIDIA GPU support on this Kubernetes compute node";
+
       config = lib.mkIf cfg.enable {
         # CDI spec generation: creates /var/run/cdi/nvidia-container-toolkit.json
         # with device nodes, nix store library mounts, and OCI hooks.
@@ -83,8 +86,7 @@
               privileged_without_host_devices = false;
               runtime_type = "io.containerd.runc.v2";
               options = {
-                BinaryName =
-                    "${lib.getOutput "tools" pkgs.nvidia-container-toolkit}/bin/nvidia-container-runtime";
+                BinaryName = "${lib.getOutput "tools" pkgs.nvidia-container-toolkit}/bin/nvidia-container-runtime";
               };
             };
           };
