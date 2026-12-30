@@ -1,6 +1,6 @@
 #!/usr/bin/env -S deno run --allow-run --allow-read --allow-write --allow-env
 
-import { $ } from "jsr:@david/dax@0.50.2";
+import { $ } from "jsr:@david/dax@0.50.3";
 
 type OnePasswordField = {
   id: string;
