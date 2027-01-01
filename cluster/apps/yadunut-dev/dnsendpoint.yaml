@@ -25,3 +25,11 @@ spec:
       recordTTL: 300
       recordType: AAAA
       targets: *ingressIPv6
+    - dnsName: prem.sg
+      recordTTL: 300
+      recordType: A
+      targets: *ingressIPv4
+    - dnsName: prem.sg
+      recordTTL: 300
+      recordType: AAAA
+      targets: *ingressIPv6
