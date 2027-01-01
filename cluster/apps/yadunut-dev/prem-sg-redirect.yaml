@@ -11,6 +11,7 @@ spec:
   dnsNames:
     - yadunand.prem.sg
     - yadunut.prem.sg
+    - prem.sg
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -24,6 +25,17 @@ spec:
     permanent: true
 ---
 apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: prem-sg-apex-redirect
+  namespace: yadunut-dev
+spec:
+  redirectRegex:
+    regex: '^https?://.*$'
+    replacement: https://www.youtube.com/watch?v=dQw4w9WgXcQ
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
   name: prem-sg-redirect
@@ -32,6 +44,13 @@ spec:
   entryPoints:
     - websecure
   routes:
+    - match: Host(`prem.sg`) && (Method(`GET`) || Method(`HEAD`))
+      kind: Rule
+      middlewares:
+        - name: prem-sg-apex-redirect
+      services:
+        - name: noop@internal
+          kind: TraefikService
     - match: Host(`yadunand.prem.sg`) || Host(`yadunut.prem.sg`)
       kind: Rule
       middlewares:
