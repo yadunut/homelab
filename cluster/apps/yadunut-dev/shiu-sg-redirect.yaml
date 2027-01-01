@@ -1,0 +1,42 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: shiu-sg-redirect-tls
+  namespace: yadunut-dev
+spec:
+  secretName: shiu-sg-redirect-tls
+  issuerRef:
+    name: cloudflare
+    kind: ClusterIssuer
+  dnsNames:
+    - shiu.sg
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: shiu-sg-redirect
+  namespace: yadunut-dev
+spec:
+  redirectRegex:
+    regex: '^https?://.*$'
+    replacement: https://www.youtube.com/watch?v=fC7oUOUEEi4
+    permanent: false
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: shiu-sg-redirect
+  namespace: yadunut-dev
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`shiu.sg`) && (Method(`GET`) || Method(`HEAD`))
+      kind: Rule
+      middlewares:
+        - name: shiu-sg-redirect
+      services:
+        - name: noop@internal
+          kind: TraefikService
+  tls:
+    secretName: shiu-sg-redirect-tls
