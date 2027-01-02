@@ -65,12 +65,12 @@ over IPv6 loopback. Without it Hermes maps the wildcard `::` listener to
 `127.0.0.1`, which refuses connections and produces repeated WebSocket 1006
 errors and a "gateway exited" message in dashboard chat.
 
-The official desktop image (`v0.22.7-desktop`, upstream `b200f5bc`) is pinned by
-multi-architecture digest in all three containers:
-`sha256:e655ce57374faca9404db91c96893a05df18904e508cb98786d59a9c80ee8ecf`.
-Update these references together. Docker Hub tag metadata and registry manifest
-bytes were independently checked on November 4, 2026; the index includes Linux
-amd64 and arm64. This is the desired image, not a claim that it is deployed.
+The official desktop image (`v1.1.3-desktop`) is pinned by multi-architecture
+digest in the bootstrap, computer-use driver and gateway containers.
+Update all three references together.
+
+`sha256:a4359fc2718762f268b501e51805f7920fc6851a3ec7f80464c82bf2a0fd7ba6`
+
 Its s6 entrypoint starts and
 supervises the dashboard and gateway and drops application processes to the
 `hermes` user. HTTP probes check dashboard availability; they do not prove that
@@ -155,7 +155,17 @@ and 1440×900 desktop capture and foreground terminal input were verified in a
 disposable pod without production credentials. Those checks do not constitute a
 v0.22.7 runtime test or verify production inference or the Desktop viewer.
 
-## v0.22.7 upgrade gate
+## v1.1.3 upgrade
+
+Follow the [Docker upgrade instructions](https://github.com/NousResearch/hermes-agent/blob/v1.1.3/apps/docs/content/en/getting-started/updating.md)
+and the [backup procedure below](#backup-before-push-or-reconciliation).
+Use the existing data mount and leave the separately pinned CUA driver at
+0.28.2. The previous desktop image was v0.22.7 at
+`sha256:e655ce57374faca9404db91c96893a05df18904e508cb98786d59a9c80ee8ecf`.
+If a migration requires recovery, stop all writers and restore the matching
+pre-upgrade data together with that image in all three containers.
+
+## Historical v0.22.7 upgrade gate
 
 This upgrade changes the three image pins only (plus comments, documentation and
 an offline regression test). It leaves storage, bootstrap logic, driver 0.28.2,

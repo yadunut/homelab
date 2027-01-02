@@ -144,7 +144,7 @@ spec:
             - name: tailscale-tun
               mountPath: /dev/net/tun
         - name: bootstrap
-          image: nousresearch/hermes-agent@sha256:e655ce57374faca9404db91c96893a05df18904e508cb98786d59a9c80ee8ecf
+          image: nousresearch/hermes-agent@sha256:a4359fc2718762f268b501e51805f7920fc6851a3ec7f80464c82bf2a0fd7ba6
           command: ["/opt/hermes/.venv/bin/python", "-c"]
           args:
             - |
@@ -213,7 +213,7 @@ spec:
               mountPath: /bootstrap
               readOnly: true
         - name: computer-use-driver
-          image: nousresearch/hermes-agent@sha256:e655ce57374faca9404db91c96893a05df18904e508cb98786d59a9c80ee8ecf
+          image: nousresearch/hermes-agent@sha256:a4359fc2718762f268b501e51805f7920fc6851a3ec7f80464c82bf2a0fd7ba6
           command: ["/opt/hermes/.venv/bin/python", "-c"]
           args:
             - |
@@ -246,7 +246,7 @@ spec:
       containers:
         - name: hermes
           # Official desktop variant includes TigerVNC, Xfce and Chromium.
-          image: nousresearch/hermes-agent@sha256:e655ce57374faca9404db91c96893a05df18904e508cb98786d59a9c80ee8ecf
+          image: nousresearch/hermes-agent@sha256:a4359fc2718762f268b501e51805f7920fc6851a3ec7f80464c82bf2a0fd7ba6
           # Preserve the image entrypoint: s6 supervises gateway and dashboard
           # and drops application processes to the hermes runtime user.
           args: ["gateway", "run"]
